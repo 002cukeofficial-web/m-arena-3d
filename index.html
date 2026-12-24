@@ -35,7 +35,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <div id="view"></div>
-<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・建築模型型 改訂版（概略）</small></div></div>
+<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・建築模型型 改訂版 v2</small></div></div>
 <div class="panel">
   <h2>階層表示（選択階を強調）</h2>
   <div class="buttons" id="floors"></div>
@@ -47,7 +47,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   </div>
   <div class="actions"><button class="btn" id="all">全階表示</button><button class="btn" id="reset">視点リセット</button></div>
   <div class="legend"><span><i class="dot" style="background:#b9c8d1"></i>外装・屋根</span><span><i class="dot" style="background:#55778d"></i>床・構造</span><span><i class="dot" style="background:#a87552"></i>観客席</span></div>
-  <div class="status">1〜6階平面図・立面図・断面図を参照した改訂試作です。外形・階高・室配置は図面をもとにした概略再構成で、寸法保証のあるBIM/CADモデルではありません。</div>
+  <div class="status">1〜6階平面図・立面図・断面図を参照した改訂試作 v2 です。アリーナ外形とU字型観客席を見直しました。室配置・寸法は概略で、BIM/CAD精度ではありません。</div>
 </div>
 <div class="hint">ドラッグ：回転<br>ピンチ：拡大・縮小<br>2本指ドラッグ：平行移動</div>
 <script type="importmap">
@@ -95,9 +95,9 @@ const M={
 
 // Footprints are traced approximately from the submitted plans.
 // Main arena is an asymmetric clipped polygon; a lower western service/entry wing is attached.
-const mainFoot=[[-57,-42],[-43,-55],[28,-57],[53,-43],[62,-20],[62,26],[46,49],[18,55],[-31,53],[-55,34],[-62,12],[-62,-24]];
-const westWing=[[-111,-31],[-94,-43],[-58,-42],[-53,-20],[-53,20],[-66,42],[-98,39],[-112,20]];
-const westWing2=[[-101,-30],[-66,-39],[-55,-18],[-56,20],[-76,35],[-104,26]];
+const mainFoot=[[-68,-43],[-45,-57],[34,-57],[60,-41],[67,-12],[67,25],[48,47],[24,57],[-40,57],[-63,38],[-69,10],[-69,-25]];
+const westWing=[[-119,-28],[-101,-43],[-67,-43],[-62,-20],[-63,22],[-79,42],[-108,38],[-120,18]];
+const westWing2=[[-110,-27],[-80,-39],[-64,-20],[-64,20],[-82,35],[-111,25]];
 function shapeMesh(points,y,depth,material,parent){
   const s=new THREE.Shape();points.forEach((p,i)=>{const x=p[0],z=-p[1];i?s.lineTo(x,z):s.moveTo(x,z)});s.closePath();
   const g=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false,curveSegments:2});
@@ -153,26 +153,35 @@ for(const s of [-1,1]){
  const arc=new THREE.Mesh(new THREE.TorusGeometry(6.2,.045,5,48,Math.PI),M.line);
  arc.rotation.x=Math.PI/2;arc.rotation.z=s===1?0:Math.PI;arc.position.set(s*8,5.78,0);standGroup.add(arc);
 }
-// Rows of seating on four sides; rows rise toward the outside as in the section drawing.
-function seatRow(x,z,w,d,y,orientation,material){
- const m=box(standGroup,x,y,z,w,.34,d,material);
- if(orientation==='x')m.rotation.z=-.055;
+// Main seating bowl: U-shaped, clipped-corner geometry based on the upper-floor plans.
+// The east end is intentionally more open; the seating banks wrap the north, south and west sides.
+function seatBank(x1,z1,x2,z2,y,depth=.78,material=M.seat){
+ const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+ const m=box(standGroup,(x1+x2)/2,y,(z1+z2)/2,len,.34,depth,material);
+ m.rotation.y=-Math.atan2(dz,dx);
 }
-for(let r=0;r<17;r++){
- const y=6.2+r*.62;
- const inset=r*1.65;
- const halfW=34+inset,halfD=23+inset;
- seatRow(0,-halfD,halfW,.72,y,'x',r%2?M.seat:M.seat2);
- seatRow(0,halfD,halfW,.72,y,'x',r%2?M.seat2:M.seat);
- seatRow(-halfW,0,.72,halfD*2,y,'z',r%2?M.seat:M.seat2);
- seatRow(halfW,0,.72,halfD*2,y,'z',r%2?M.seat2:M.seat);
+for(let r=0;r<18;r++){
+ const y=6.15+r*.54;
+ const o=1.15+r*1.28;
+ const xL=-32-o, xR=30+o, zT=-22-o, zB=22+o;
+ const clip=10+o*.32;
+ const col=r%2?M.seat:M.seat2;
+ // North and south grandstands
+ seatBank(xL+clip,zT,xR-clip,zT,y,.82,col);
+ seatBank(xL+clip,zB,xR-clip,zB,y,.82,r%2?M.seat2:M.seat);
+ // West end and its chamfered returns
+ seatBank(xL,zT+clip,xL,zB-clip,y,.82,col);
+ seatBank(xL+clip,zT,xL,zT+clip,y,.82,col);
+ seatBank(xL,zB-clip,xL+clip,zB,y,.82,col);
 }
-// Corner seating wedges, giving the bowl a clipped/octagonal profile.
-for(let c=0;c<4;c++)for(let r=0;r<12;r++){
- const sX=c%2===0?-1:1,sZ=c<2?-1:1;
- const x=sX*(30+r*1.55),z=sZ*(19+r*1.45);
- const m=box(standGroup,x,6.2+r*.62,z,2.3,.32,2.3,r%2?M.seat:M.seat2);
- m.rotation.y=(sX===sZ?Math.PI/4:-Math.PI/4);
+// Premium/upper seating bands, kept slightly behind the lower bowl.
+for(let r=0;r<7;r++){
+ const y=17.4+r*.48, o=30+r*1.15;
+ const xL=-32-o,xR=30+o,zT=-22-o,zB=22+o,clip=17;
+ const col=r%2?M.seat2:M.seat;
+ seatBank(xL+clip,zT,xR-clip,zT,y,.72,col);
+ seatBank(xL+clip,zB,xR-clip,zB,y,.72,col);
+ seatBank(xL,zT+clip,xL,zB-clip,y,.72,col);
 }
 // Additional west-side practice/training court visible on level 1 plan.
 const training=new THREE.Group();root.add(training);
@@ -209,6 +218,16 @@ for(let f=0;f<6;f++){
   // Low partition wall on the room front to make spaces legible from above.
   box(g,d.x,levelY[f]+.9+d.h,d.z-d.d/2,d.w,.18,.35,M.concrete);
  }
+}
+// Bowl fascia and vomitory breaks: stepped outer retaining bands emphasize the U-shaped seating profile.
+const bowlStructure=new THREE.Group();root.add(bowlStructure);
+for(let k=0;k<4;k++){
+ const y=8.8+k*2.2, o=17+k*5.5;
+ const left=-32-o, right=30+o, top=-22-o, bottom=22+o, chamfer=13;
+ const railMat=k%2?M.roofDark:M.concrete;
+ seatBank(left+chamfer,top,right-chamfer,top,y,.42,railMat);
+ seatBank(left+chamfer,bottom,right-chamfer,bottom,y,.42,railMat);
+ seatBank(left,top+chamfer,left,bottom-chamfer,y,.42,railMat);
 }
 // Main outer facade, stepped by floor and with glass at public lower levels.
 const facade=new THREE.Group();root.add(facade);facadeGroups.push(facade);
