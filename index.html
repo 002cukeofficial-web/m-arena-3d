@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101923">
-<title>幕張アリーナ 3Dビューア v12</title>
+<title>幕張アリーナ 3Dビューア v15</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -35,7 +35,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <div id="view"></div>
-<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・Aブロック段床／通路床面連続化 v14</small></div></div>
+<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・Aブロック通路幅確定／段床連続化 v15</small></div></div>
 <div class="panel">
   <h2>階層表示（選択階を強調）</h2>
   <div class="buttons" id="floors"></div>
@@ -47,7 +47,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   </div>
   <div class="actions"><button class="btn" id="all">全階表示</button><button class="btn" id="reset">視点リセット</button></div>
   <div class="legend"><span><i class="dot" style="background:#b9c8d1"></i>外装・屋根</span><span><i class="dot" style="background:#55778d"></i>床・構造</span><span><i class="dot" style="background:#a87552"></i>観客席</span></div>
-  <div class="status">1F北側Aブロック v14。通路の各列踊り場を座席下段床と同じ奥行き（0.86m）に拡張し、同じ列の床面が通路まで連続するよう修正しました。通路幅は内部6本約1.322m、外側2本約1.337m。列間の段差接続は暫定形状で、蹴上・踏面は断面との再照合対象です。座席候補数1,070席は図面記号ベースで最終照合前です。</div>
+  <div class="status">1F北側Aブロック v15。14列・1,070席記号を反映。通路幅はPDFベクター座標から、内部6本を座席端間1.323m、左右外側2本を1.338mに確定しました。外側斜め区間は上段の実測有効幅を一定幅として延長採用しています。各列高さの踊り場と列間の中間踏面を交互に配置し、列間高低差を2分割しています。</div>
 </div>
 <div class="hint">ドラッグ：回転<br>ピンチ：拡大・縮小<br>2本指ドラッグ：平行移動</div>
 <script type="importmap">
@@ -263,24 +263,22 @@ if(aSeatMesh.instanceColor)aSeatMesh.instanceColor.needsUpdate=true;
 aSeatMesh.frustumCulled=false;aBlockSeatGroup.add(aSeatMesh);standGroups[0].add(aBlockSeatGroup);
 const aBlockSeatCount=aBlockInstances.length;
 
-// Aisles v14: the aisle landing at each row uses the SAME 0.86m depth as the
-// seat-row platform. Thus the row-level floor continues across seat bays and aisle
-// without a narrow, detached white strip. The inter-row stair geometry remains
-// provisional and is kept separate for the next section-profile verification.
+// Aisles v15: row-level aisle landings align with the seat-platform level.
+// Each row pitch is about 0.9745m. A 0.48725m landing at the row level
+// alternates with a 0.48725m intermediate tread, producing two risers
+// between adjacent seat-row levels (each about half the seat-row height change).
 const aAisleGroup=new THREE.Group();
 const aisleMat=mat(0x9aa7ae,.76);
 const stairTopMat=mat(0xb8c2c8,.72);
 const aisleCenters=[-16.926,-10.095,-3.299,3.602,10.327,17.229];
-const internalAisleWidth=1.322; // vector-derived seat-end clear gap (m)
-const outerAisleWidth=1.337; // vector-derived seat-end clear gap (m)
-const aisleLandingDepth=.86; // match the 0.86m seat-row platform depth
+const internalAisleWidth=1.3227; // PDF vector seat-end clear gap, adopted as 1,323 mm
+const outerAisleWidth=1.3377; // upper-row PDF vector gap, extended along outer diagonal, adopted as 1,338 mm
+const aisleLandingDepth=.48725; // half the measured 0.9745m row pitch
 const aisleStepThickness=.10;
-function addAisleLanding(cx,z,topY,width){
-  // Landing top is flush with the corresponding seat-row platform top.
-  box(aAisleGroup,cx,topY-aisleStepThickness/2,z,width,aisleStepThickness,aisleLandingDepth,aisleMat);
+function addAisleLanding(cx,z,topY,width,depth=aisleLandingDepth){
+  box(aAisleGroup,cx,topY-aisleStepThickness/2,z,width,aisleStepThickness,depth,aisleMat);
 }
 function addAisleStep(cx,z,topY,width,depth){
-  // Each stair tread has a flat top at its target level.
   const mesh=box(aAisleGroup,cx,topY-aisleStepThickness/2,z,width,aisleStepThickness,depth,stairTopMat);
   mesh.userData={aisleStep:true,estimated:true};
 }
@@ -288,53 +286,41 @@ function outerAisleX(row,side){
   const edge=side==='left'?Math.min(...row.x):Math.max(...row.x);
   return edge+(side==='left'?-.62:.62);
 }
-// Level landings at all 14 seating rows: 6 internal aisles + 2 outer aisles.
+// Row-level landings: each is flush with the corresponding seat-row platform.
 for(let ri=0;ri<aBlockRows.length;ri++){
   const row=aBlockRows[ri], topY=aBlockSeatBottomY[ri];
   for(const ax of aisleCenters)addAisleLanding(ax,row.z,topY,internalAisleWidth);
   addAisleLanding(outerAisleX(row,'left'),row.z,topY,outerAisleWidth);
   addAisleLanding(outerAisleX(row,'right'),row.z,topY,outerAisleWidth);
 }
-// Transitional stair treads connect adjacent row-level landings. Their geometry is
-// still provisional; the key v14 correction is that each row landing now spans
-// the full seat-platform depth and is flush with the seat-row platform.
+// One intermediate tread occupies the half-pitch between adjacent row-level landings.
+// Its elevation is halfway between the adjacent seat-row platform levels.
 for(let ri=0;ri<13;ri++){
   const row1=aBlockRows[ri],row2=aBlockRows[ri+1];
-  const z1=row1.z,z2=row2.z,pitch=Math.abs(z2-z1);
-  const y1=aBlockSeatBottomY[ri],y2=aBlockSeatBottomY[ri+1];
-  const midY=(y1+y2)/2;
-  const dz=(z2-z1),direction=Math.sign(dz);
-  // Leave the landing footprint clear; stairs begin/end at landing edges.
-  const usablePitch=Math.max(.1,pitch-aisleLandingDepth);
-  const stepDepth=usablePitch/2;
-  const zStart=z1+direction*aisleLandingDepth/2;
-  const zStep1=zStart+direction*stepDepth/2;
-  const zStep2=zStart+direction*stepDepth*1.5;
+  const midZ=(row1.z+row2.z)/2;
+  const midY=(aBlockSeatBottomY[ri]+aBlockSeatBottomY[ri+1])/2;
   for(const ax of aisleCenters){
-    addAisleStep(ax,zStep1,midY,internalAisleWidth,stepDepth);
-    addAisleStep(ax,zStep2,y2,internalAisleWidth,stepDepth);
+    addAisleStep(ax,midZ,midY,internalAisleWidth,aisleLandingDepth);
   }
   for(const side of ['left','right']){
     const x1=outerAisleX(row1,side),x2=outerAisleX(row2,side);
-    addAisleStep(x1+(x2-x1)*.25,zStep1,midY,outerAisleWidth,stepDepth);
-    addAisleStep(x1+(x2-x1)*.75,zStep2,y2,outerAisleWidth,stepDepth);
+    addAisleStep((x1+x2)/2,midZ,midY,outerAisleWidth,aisleLandingDepth);
   }
 }
-// Bottom transition: one additional landing at event-floor datum (1FL=0).
-// It is kept separate from the 14 seating rows, matching the 15-level interpretation.
+// Bottom transition: continue from the lowest row-level landing to the event floor (1FL=0).
+// The event floor itself is the final level; only the remaining gap receives a half-rise tread.
 const floorEdgeZ=-13.35,bottomRow=aBlockRows[aBlockRows.length-1];
 const bottomY=aBlockSeatBottomY[aBlockSeatBottomY.length-1];
-const transitionDz=floorEdgeZ-bottomRow.z;
-const transitionMidY=bottomY/2;
+const landingFrontZ=bottomRow.z+aisleLandingDepth/2;
+const bottomGap=Math.max(.05,floorEdgeZ-landingFrontZ);
+const bottomStepZ=(landingFrontZ+floorEdgeZ)/2;
 for(const ax of aisleCenters){
-  addAisleStep(ax,bottomRow.z+transitionDz*.25,transitionMidY,internalAisleWidth,Math.abs(transitionDz)/2);
-  addAisleLanding(ax,floorEdgeZ,0,internalAisleWidth);
+  addAisleStep(ax,bottomStepZ,bottomY/2,internalAisleWidth,bottomGap);
 }
 for(const side of ['left','right']){
   const bx=outerAisleX(bottomRow,side);
   const fx=bx+(side==='left'?-0.25:.25);
-  addAisleStep((bx+fx)/2,bottomRow.z+transitionDz*.25,transitionMidY,outerAisleWidth,Math.abs(transitionDz)/2);
-  addAisleLanding(fx,floorEdgeZ,0,outerAisleWidth);
+  addAisleStep((bx+fx)/2,bottomStepZ,bottomY/2,outerAisleWidth,bottomGap);
 }
 standGroups[0].add(aAisleGroup);
 
