@@ -35,7 +35,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <div id="view"></div>
-<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・吹き抜け構造 改訂版 v4</small></div></div>
+<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・客席・諸室寸法見直し 改訂版 v5</small></div></div>
 <div class="panel">
   <h2>階層表示（選択階を強調）</h2>
   <div class="buttons" id="floors"></div>
@@ -157,51 +157,57 @@ for(let f=0;f<6;f++){
   // Vertical circulation cores are kept on the perimeter deck, outside the opening.
   for(const x of [-60,60])for(const z of [-24,0,24])box(g,x,y+.8,z,3.0,Math.max(1,levelY[f+1]-y-.8),3.0,M.dark);
 }
-// Arena floor and bowl
-standGroup=new THREE.Group();root.add(standGroup);
-box(standGroup,0,5.48,0,28,.24,15,M.court);
-function floorLine(x1,z1,x2,z2,y=5.75){
+// Arena court at the 1F playing level.
+const standGroups=[];
+const courtGroup=new THREE.Group();root.add(courtGroup);
+box(courtGroup,0,5.48,0,28,.24,15,M.court);
+function courtLine(x1,z1,x2,z2,y=5.75){
  const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
  const m=new THREE.Mesh(new THREE.BoxGeometry(len,.035,.11),M.line);
- m.position.set((x1+x2)/2,y,(z1+z2)/2);m.rotation.y=-Math.atan2(dz,dx);standGroup.add(m);
+ m.position.set((x1+x2)/2,y,(z1+z2)/2);m.rotation.y=-Math.atan2(dz,dx);courtGroup.add(m);
 }
-floorLine(-14,0,14,0);floorLine(0,-7.5,0,7.5);
+courtLine(-14,0,14,0);courtLine(0,-7.5,0,7.5);
 for(const s of [-1,1]){
  const circle=new THREE.Mesh(new THREE.TorusGeometry(1.8,.055,6,36),M.line);
- circle.rotation.x=Math.PI/2;circle.position.set(s*11,5.78,0);standGroup.add(circle);
+ circle.rotation.x=Math.PI/2;circle.position.set(s*11,5.78,0);courtGroup.add(circle);
  const arc=new THREE.Mesh(new THREE.TorusGeometry(6.2,.045,5,48,Math.PI),M.line);
- arc.rotation.x=Math.PI/2;arc.rotation.z=s===1?0:Math.PI;arc.position.set(s*8,5.78,0);standGroup.add(arc);
+ arc.rotation.x=Math.PI/2;arc.rotation.z=s===1?0:Math.PI;arc.position.set(s*8,5.78,0);courtGroup.add(arc);
 }
-// Main seating bowl: U-shaped, clipped-corner geometry based on the upper-floor plans.
-// The east end is intentionally more open; the seating banks wrap the north, south and west sides.
-function seatBank(x1,z1,x2,z2,y,depth=.78,material=M.seat){
- const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
- const m=box(standGroup,(x1+x2)/2,y,(z1+z2)/2,len,.34,depth,material);
+function seatSegment(group,a,b,y,depth=.72,material=M.seat){
+ const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+ const m=box(group,(a[0]+b[0])/2,y,(a[1]+b[1])/2,len,.30,depth,material);
  m.rotation.y=-Math.atan2(dz,dx);
 }
-for(let r=0;r<18;r++){
- const y=6.15+r*.54;
- const o=1.15+r*1.28;
- const xL=-32-o, xR=30+o, zT=-22-o, zB=22+o;
- const clip=10+o*.32;
- const col=r%2?M.seat:M.seat2;
- // North and south grandstands
- seatBank(xL+clip,zT,xR-clip,zT,y,.82,col);
- seatBank(xL+clip,zB,xR-clip,zB,y,.82,r%2?M.seat2:M.seat);
- // West end and its chamfered returns
- seatBank(xL,zT+clip,xL,zB-clip,y,.82,col);
- seatBank(xL+clip,zT,xL,zT+clip,y,.82,col);
- seatBank(xL,zB-clip,xL+clip,zB,y,.82,col);
+function addFloorSeating(f,config){
+ const g=new THREE.Group();root.add(g);standGroups.push(g);
+ const base=levelY[f]+(f===0?6.05:1.05);
+ for(let r=0;r<config.rows;r++){
+  const inset=r*config.step;
+  const xL=-config.halfW-inset,xR=config.halfW+inset;
+  const zT=-config.halfD-inset,zB=config.halfD+inset;
+  const chamfer=config.chamfer+inset*.25;
+  const y=base+r*config.rise;
+  const material=r%2?M.seat2:M.seat;
+  if(config.north)seatSegment(g,[xL+chamfer,zT],[xR-chamfer,zT],y,.76,material);
+  if(config.south)seatSegment(g,[xL+chamfer,zB],[xR-chamfer,zB],y,.76,material);
+  if(config.west)seatSegment(g,[xL,zT+chamfer],[xL,zB-chamfer],y,.76,material);
+  if(config.east)seatSegment(g,[xR,zT+chamfer],[xR,zB-chamfer],y,.76,material);
+  if(config.corners){
+   seatSegment(g,[xL+chamfer,zT],[xL,zT+chamfer],y,.70,material);
+   seatSegment(g,[xR,zT+chamfer],[xR-chamfer,zT],y,.70,material);
+   seatSegment(g,[xL,zB-chamfer],[xL+chamfer,zB],y,.70,material);
+   seatSegment(g,[xR-chamfer,zB],[xR,zB-chamfer],y,.70,material);
+  }
+ }
+ return g;
 }
-// Premium/upper seating bands, kept slightly behind the lower bowl.
-for(let r=0;r<7;r++){
- const y=17.4+r*.48, o=30+r*1.15;
- const xL=-32-o,xR=30+o,zT=-22-o,zB=22+o,clip=17;
- const col=r%2?M.seat2:M.seat;
- seatBank(xL+clip,zT,xR-clip,zT,y,.72,col);
- seatBank(xL+clip,zB,xR-clip,zB,y,.72,col);
- seatBank(xL,zT+clip,xL,zB-clip,y,.72,col);
-}
+// Separate seating footprints by level, interpreted from the floor plans.
+addFloorSeating(0,{rows:9,step:1.05,rise:.40,halfW:29,halfD:18,chamfer:11,north:true,south:true,west:true,east:true,corners:true});
+addFloorSeating(1,{rows:8,step:1.15,rise:.43,halfW:30,halfD:19,chamfer:12,north:true,south:true,west:true,east:true,corners:true});
+addFloorSeating(2,{rows:7,step:1.15,rise:.43,halfW:31,halfD:20,chamfer:13,north:true,south:true,west:true,east:false,corners:true});
+addFloorSeating(3,{rows:5,step:1.0,rise:.42,halfW:32,halfD:21,chamfer:14,north:true,south:true,west:true,east:false,corners:false});
+addFloorSeating(4,{rows:4,step:1.0,rise:.42,halfW:33,halfD:22,chamfer:14,north:true,south:true,west:false,east:false,corners:false});
+addFloorSeating(5,{rows:3,step:1.0,rise:.42,halfW:34,halfD:23,chamfer:15,north:true,south:true,west:false,east:false,corners:false});
 // West-side sub-court: separately modeled on 1F and 2F, matching the submitted plans.
 // The former large annex wall on the lower-left side was a false extension and is removed.
 const subcourtCenter={x:-91,z:-19};
@@ -244,24 +250,30 @@ addSubcourt(1);
 // Floor-specific room blocks: representative zones are positioned from the floor plans.
 // They are grouped by level so floor isolation remains useful; exact room dimensions are not claimed.
 const roomDefs=[
- // 1F: lobby, entrance, service and back-of-house zones
- {f:0,x:-68,z:0,w:28,d:28,h:3.7,c:0x9bb3c1},{f:0,x:-25,z:-43,w:30,d:9,h:3.8,c:0x839eae},
- {f:0,x:20,z:-44,w:34,d:8,h:3.8,c:0x9bb3c1},{f:0,x:48,z:0,w:12,d:28,h:3.8,c:0x839eae},
- {f:0,x:23,z:44,w:38,d:8,h:3.8,c:0x9bb3c1},{f:0,x:-20,z:43,w:26,d:8,h:3.8,c:0x839eae},
- // 2F: concourse, concessions, toilets, back-of-house
- {f:1,x:-48,z:-43,w:18,d:8,h:3.5,c:0x9bb3c1},{f:1,x:-10,z:-46,w:18,d:7,h:3.5,c:0x839eae},
- {f:1,x:28,z:-45,w:20,d:8,h:3.5,c:0x9bb3c1},{f:1,x:51,z:0,w:8,d:28,h:3.5,c:0x839eae},
- {f:1,x:25,z:45,w:20,d:7,h:3.5,c:0x9bb3c1},{f:1,x:-24,z:44,w:18,d:8,h:3.5,c:0x839eae},
- // 3F: suite boxes and VIP/concourse areas
- {f:2,x:-40,z:-43,w:17,d:9,h:3.4,c:0xa5b7c1},{f:2,x:-17,z:-44,w:17,d:9,h:3.4,c:0x829bab},
- {f:2,x:7,z:-44,w:17,d:9,h:3.4,c:0xa5b7c1},{f:2,x:31,z:-43,w:17,d:9,h:3.4,c:0x829bab},
- {f:2,x:-40,z:43,w:17,d:9,h:3.4,c:0xa5b7c1},{f:2,x:-16,z:43,w:17,d:9,h:3.4,c:0x829bab},
- {f:2,x:9,z:43,w:17,d:9,h:3.4,c:0xa5b7c1},{f:2,x:33,z:43,w:17,d:9,h:3.4,c:0x829bab},
- // 4F-6F: concourse/service rooms at upper levels
- {f:3,x:-42,z:-45,w:20,d:8,h:3.5,c:0x9bb3c1},{f:3,x:0,z:-46,w:22,d:8,h:3.5,c:0x839eae},{f:3,x:40,z:43,w:18,d:8,h:3.5,c:0x9bb3c1},
- {f:4,x:-38,z:-45,w:20,d:8,h:3.5,c:0x9bb3c1},{f:4,x:5,z:45,w:22,d:8,h:3.5,c:0x839eae},
- {f:5,x:-35,z:-45,w:18,d:8,h:3.5,c:0x9bb3c1},{f:5,x:34,z:44,w:18,d:8,h:3.5,c:0x839eae}
-];
+ {f:0,x:-48,z:-47,w:24,d:8,h:3.2,c:0x9bb3c1},{f:0,x:-18,z:-47,w:24,d:8,h:3.2,c:0x839eae},
+ {f:0,x:15,z:-47,w:26,d:8,h:3.2,c:0x9bb3c1},{f:0,x:48,z:-28,w:10,d:18,h:3.2,c:0x839eae},
+ {f:0,x:49,z:18,w:10,d:18,h:3.2,c:0x9bb3c1},{f:0,x:18,z:47,w:26,d:8,h:3.2,c:0x839eae},
+ {f:0,x:-17,z:47,w:24,d:8,h:3.2,c:0x9bb3c1},{f:0,x:-48,z:25,w:12,d:24,h:3.2,c:0x839eae},
+ {f:1,x:-49,z:-46,w:18,d:8,h:3.0,c:0x9bb3c1},{f:1,x:-24,z:-46,w:18,d:8,h:3.0,c:0x839eae},
+ {f:1,x:3,z:-46,w:20,d:8,h:3.0,c:0x9bb3c1},{f:1,x:31,z:-44,w:18,d:9,h:3.0,c:0x839eae},
+ {f:1,x:51,z:-19,w:8,d:18,h:3.0,c:0x9bb3c1},{f:1,x:51,z:18,w:8,d:18,h:3.0,c:0x839eae},
+ {f:1,x:30,z:45,w:18,d:8,h:3.0,c:0x9bb3c1},{f:1,x:3,z:46,w:20,d:8,h:3.0,c:0x839eae},
+ {f:1,x:-25,z:46,w:18,d:8,h:3.0,c:0x9bb3c1},{f:1,x:-49,z:16,w:10,d:20,h:3.0,c:0x839eae},
+ {f:2,x:-43,z:-47,w:13,d:8,h:3.0,c:0xa5b7c1},{f:2,x:-25,z:-47,w:13,d:8,h:3.0,c:0x829bab},
+ {f:2,x:-7,z:-47,w:13,d:8,h:3.0,c:0xa5b7c1},{f:2,x:11,z:-47,w:13,d:8,h:3.0,c:0x829bab},
+ {f:2,x:30,z:-47,w:13,d:8,h:3.0,c:0xa5b7c1},{f:2,x:-43,z:47,w:13,d:8,h:3.0,c:0xa5b7c1},
+ {f:2,x:-25,z:47,w:13,d:8,h:3.0,c:0x829bab},{f:2,x:-7,z:47,w:13,d:8,h:3.0,c:0xa5b7c1},
+ {f:2,x:11,z:47,w:13,d:8,h:3.0,c:0x829bab},{f:2,x:30,z:47,w:13,d:8,h:3.0,c:0xa5b7c1},
+ {f:2,x:-53,z:-17,w:9,d:18,h:3.0,c:0x829bab},{f:2,x:-53,z:18,w:9,d:18,h:3.0,c:0xa5b7c1},
+ {f:3,x:-43,z:-47,w:18,d:8,h:3.0,c:0x9bb3c1},{f:3,x:-14,z:-47,w:18,d:8,h:3.0,c:0x839eae},
+ {f:3,x:17,z:-47,w:18,d:8,h:3.0,c:0x9bb3c1},{f:3,x:44,z:0,w:9,d:22,h:3.0,c:0x839eae},
+ {f:3,x:-42,z:47,w:18,d:8,h:3.0,c:0x9bb3c1},{f:3,x:-10,z:47,w:18,d:8,h:3.0,c:0x839eae},
+ {f:4,x:-40,z:-47,w:22,d:8,h:3.0,c:0x9bb3c1},{f:4,x:0,z:-47,w:22,d:8,h:3.0,c:0x839eae},
+ {f:4,x:39,z:-47,w:18,d:8,h:3.0,c:0x9bb3c1},{f:4,x:-32,z:47,w:22,d:8,h:3.0,c:0x839eae},
+ {f:4,x:12,z:47,w:22,d:8,h:3.0,c:0x9bb3c1},
+ {f:5,x:-37,z:-47,w:20,d:8,h:3.0,c:0x9bb3c1},{f:5,x:4,z:-47,w:20,d:8,h:3.0,c:0x839eae},
+ {f:5,x:38,z:47,w:20,d:8,h:3.0,c:0x9bb3c1}
+]
 for(let f=0;f<6;f++){
  const g=new THREE.Group();root.add(g);roomGroups.push(g);
  for(const d of roomDefs.filter(x=>x.f===f)){
@@ -340,6 +352,8 @@ const floorEl=document.querySelector('#floors');
 let selected=-1;
 function setFloor(n){
  selected=n;
+ standGroups.forEach((g,i)=>g.visible=document.querySelector('#stands').checked&&(n===-1||i===n));
+ courtGroup.visible=document.querySelector('#stands').checked&&(n===-1||n===0);
  floors.forEach((g,i)=>{g.visible=n===-1||i===n;g.traverse(o=>{if(o.isMesh)o.material=o.material})});
  roomGroups.forEach((g,i)=>g.visible=(n===-1||i===n)&&document.querySelector('#rooms').checked);
  document.querySelectorAll('[data-floor]').forEach(b=>b.classList.toggle('active',Number(b.dataset.floor)===n));
@@ -356,7 +370,7 @@ document.querySelector('#cut').onchange=e=>{
  if(transparent){roofSurface.material.opacity=.58;roofSurface.material.transparent=true}
  else{roofSurface.material.opacity=1;roofSurface.material.transparent=false}
 };
-document.querySelector('#stands').onchange=e=>standGroup.visible=e.target.checked;
+document.querySelector('#stands').onchange=e=>{standGroups.forEach((g,i)=>g.visible=e.target.checked&&(selected===-1||i===selected));courtGroup.visible=e.target.checked&&(selected===-1||selected===0)};
 document.querySelector('#rooms').onchange=e=>roomGroups.forEach((g,i)=>g.visible=e.target.checked&&(selected===-1||i===selected));
 function reset(){camera.position.set(190,150,205);controls.target.set(-3,17,0);controls.update()}
 document.querySelector('#reset').onclick=reset;
