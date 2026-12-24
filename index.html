@@ -47,7 +47,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   </div>
   <div class="actions"><button class="btn" id="all">全階表示</button><button class="btn" id="reset">視点リセット</button></div>
   <div class="legend"><span><i class="dot" style="background:#b9c8d1"></i>外装・屋根</span><span><i class="dot" style="background:#55778d"></i>床・構造</span><span><i class="dot" style="background:#a87552"></i>観客席</span></div>
-  <div class="status">1〜6階平面図・立面図・断面図を参照した改訂試作 v4 です。西側サブコートを1・2階に配置し、図面にない西側の上層外壁を削除しました。室配置・寸法は概略で、BIM/CAD精度ではありません。</div>
+  <div class="status">1〜6階平面図・立面図・断面図を参照した改訂試作 v5.1 です。客席を階別に分け、周囲諸室を細分化しました。室配置・寸法は概略で、BIM/CAD精度ではありません。</div>
 </div>
 <div class="hint">ドラッグ：回転<br>ピンチ：拡大・縮小<br>2本指ドラッグ：平行移動</div>
 <script type="importmap">
@@ -282,6 +282,10 @@ for(let f=0;f<6;f++){
   // Low partition wall on the room front to make spaces legible from above.
   box(g,d.x,levelY[f]+.9+d.h,d.z-d.d/2,d.w,.18,.35,M.concrete);
  }
+}
+// Helper for the stepped bowl fascia segments (v5.1 runtime fix).
+function seatBank(x1,z1,x2,z2,y,depth,material){
+  seatSegment(bowlStructure,[x1,z1],[x2,z2],y,depth,material);
 }
 // Bowl fascia and vomitory breaks: stepped outer retaining bands emphasize the U-shaped seating profile.
 const bowlStructure=new THREE.Group();root.add(bowlStructure);
