@@ -35,7 +35,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <div id="view"></div>
-<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・建築模型型 改訂版 v2</small></div></div>
+<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・建築模型型 改訂版 v3</small></div></div>
 <div class="panel">
   <h2>階層表示（選択階を強調）</h2>
   <div class="buttons" id="floors"></div>
@@ -47,7 +47,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   </div>
   <div class="actions"><button class="btn" id="all">全階表示</button><button class="btn" id="reset">視点リセット</button></div>
   <div class="legend"><span><i class="dot" style="background:#b9c8d1"></i>外装・屋根</span><span><i class="dot" style="background:#55778d"></i>床・構造</span><span><i class="dot" style="background:#a87552"></i>観客席</span></div>
-  <div class="status">1〜6階平面図・立面図・断面図を参照した改訂試作 v2 です。アリーナ外形とU字型観客席を見直しました。室配置・寸法は概略で、BIM/CAD精度ではありません。</div>
+  <div class="status">1〜6階平面図・立面図・断面図を参照した改訂試作 v3 です。西側サブコートを1・2階に配置し、図面にない西側の上層外壁を削除しました。室配置・寸法は概略で、BIM/CAD精度ではありません。</div>
 </div>
 <div class="hint">ドラッグ：回転<br>ピンチ：拡大・縮小<br>2本指ドラッグ：平行移動</div>
 <script type="importmap">
@@ -83,6 +83,7 @@ const grid=new THREE.GridHelper(300,30,0x405365,0x293b4a);grid.position.y=-.6;sc
 const root=new THREE.Group();scene.add(root);
 const floors=[],roomGroups=[],facadeGroups=[];
 let roofGroup,standGroup,arenaShell;
+const subcourtLevels=[],subcourtWallGroups=[];
 const mat=(color,roughness=.8,metalness=0,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color,roughness,metalness,transparent,opacity,side:THREE.DoubleSide});
 const M={
  slab:mat(0x637f92,.82), slabEdge:mat(0x344d60,.8), concrete:mat(0xb7c1c7,.78),
@@ -127,10 +128,11 @@ for(let f=0;f<6;f++){
   const g=new THREE.Group();root.add(g);floors.push(g);
   const y=levelY[f];
   floorPlate(g,mainFoot,y,.78);
-  if(f<4)floorPlate(g,westWing2,y,.68);
+  // The former oversized west annex footprint is intentionally removed.
+  // The sub-court is modeled separately only on the levels where it appears in the plans (1F/2F).
   // External low parapet and major internal concourse edge.
   perimeter(g,mainFoot,y+.78,.42,.85,M.dark);
-  if(f<4)perimeter(g,westWing2,y+.68,.35,.75,M.dark);
+
   // Concourse ring represented by broad peripheral deck strips, leaving the arena bowl open.
   const concourse=box(g,-1,y+.82,0,104,.26,8,M.room);concourse.material=M.room;
   const concourse2=box(g,-1,y+.82,-43,94,.26,7,M.room);
@@ -183,12 +185,45 @@ for(let r=0;r<7;r++){
  seatBank(xL+clip,zB,xR-clip,zB,y,.72,col);
  seatBank(xL,zT+clip,xL,zB-clip,y,.72,col);
 }
-// Additional west-side practice/training court visible on level 1 plan.
-const training=new THREE.Group();root.add(training);
-box(training,-82,.82,0,22,.2,13,M.court);
-function miniLine(x1,z1,x2,z2,y=1.05){const dx=x2-x1,dz=z2-z1,l=Math.hypot(dx,dz);const m=box(training,(x1+x2)/2,y,(z1+z2)/2,l,.025,.08,M.line);m.rotation.y=-Math.atan2(dz,dx)}
-miniLine(-93,0,-71,0);miniLine(-82,-6.5,-82,6.5);
-
+// West-side sub-court: separately modeled on 1F and 2F, matching the submitted plans.
+// The former large annex wall on the lower-left side was a false extension and is removed.
+const subcourtCenter={x:-91,z:-19};
+const subcourtW=24, subcourtD=15;
+function addSubcourt(levelIndex){
+ const g=new THREE.Group();root.add(g);subcourtLevels.push(g);
+ const y=levelY[levelIndex];
+ // compact rectangular annex slab, not the former oversized polygonal wing
+ box(g,subcourtCenter.x,y,subcourtCenter.z,subcourtW,.58,subcourtD,M.slab);
+ // court surface and simple basketball markings
+ box(g,subcourtCenter.x,y+.60,subcourtCenter.z,subcourtW-1,.10,subcourtD-1,M.court);
+ const courtLineMat=mat(0x625b50,.9);
+ function ln(x1,z1,x2,z2,yy=y+.68,width=.09){
+   const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+   const m=box(g,(x1+x2)/2,yy,(z1+z2)/2,len,.025,width,courtLineMat);
+   m.rotation.y=-Math.atan2(dz,dx);
+ }
+ const xL=subcourtCenter.x-subcourtW/2, xR=subcourtCenter.x+subcourtW/2;
+ const zT=subcourtCenter.z-subcourtD/2, zB=subcourtCenter.z+subcourtD/2;
+ ln(xL,zT,xR,zT);ln(xR,zT,xR,zB);ln(xR,zB,xL,zB);ln(xL,zB,xL,zT);
+ ln(subcourtCenter.x,zT,subcourtCenter.x,zB);
+ for(const side of [-1,1]){
+   const hoopX=subcourtCenter.x+side*(subcourtW/2-1.5);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.045,6,24),courtLineMat);
+   ring.rotation.x=Math.PI/2;ring.position.set(hoopX,y+.78,subcourtCenter.z);g.add(ring);
+   box(g,hoopX-side*.65,y+2.75,subcourtCenter.z,.12,2.8,.12,M.dark);
+   box(g,hoopX-side*.95,y+3.8,subcourtCenter.z,.12,.9,1.2,M.concrete);
+ }
+ // Annex walls are limited to 1F and 2F; no continuous 3F/4F wall is generated.
+ const wallY=y+.68, wallH=levelY[levelIndex+1]-y-.68;
+ const annex=[[xL,zT],[xR,zT],[xR,zB],[xL,zB]];
+ const walls=new THREE.Group();g.add(walls);subcourtWallGroups.push(walls);
+ perimeter(walls,annex,wallY,wallH,.48,M.glassDark,[1]);
+ // short connection toward the main arena, on the east side
+ box(walls,xR+2.2,wallY,subcourtCenter.z,4.4,wallH,3.2,M.glass);
+ return g;
+}
+addSubcourt(0);
+addSubcourt(1);
 // Floor-specific room blocks: representative zones are positioned from the floor plans.
 // They are grouped by level so floor isolation remains useful; exact room dimensions are not claimed.
 const roomDefs=[
@@ -246,11 +281,7 @@ for(let f=0;f<6;f++){
   }
  }
 }
-// West wing lower facade and entrance glazing.
-for(let f=0;f<4;f++){
- const y=levelY[f]+.72,h=levelY[f+1]-levelY[f]-.85;
- perimeter(facade,westWing2,y,h,.75,f<2?M.glass:M.cladding);
-}
+// No west-side continuous facade is generated above the sub-court levels.
 // Entrance canopy along the west/south-west approach.
 const canopy=new THREE.Group();root.add(canopy);
 box(canopy,-75,5.0,38,42,.55,12,M.roof);
@@ -286,8 +317,6 @@ for(let z of [-49,-35,-21,-7,7,21,35,49]){
 }
 // Roof edge fascia.
 perimeter(roofGroup,mainFoot,37.3,1.0,1.0,M.roof);
-const westRoof=new THREE.Group();roofGroup.add(westRoof);
-box(westRoof,-82,17,0,46,.8,38,M.roof);
 
 // Floor selector and controls
 const floorEl=document.querySelector('#floors');
@@ -297,7 +326,7 @@ function setFloor(n){
  floors.forEach((g,i)=>{g.visible=n===-1||i===n;g.traverse(o=>{if(o.isMesh)o.material=o.material})});
  roomGroups.forEach((g,i)=>g.visible=(n===-1||i===n)&&document.querySelector('#rooms').checked);
  document.querySelectorAll('[data-floor]').forEach(b=>b.classList.toggle('active',Number(b.dataset.floor)===n));
- training.visible=(n===-1||n===0);
+ subcourtLevels.forEach((g,i)=>g.visible=(n===-1||n===i));
 }
 floorNames.forEach((name,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=name;b.dataset.floor=i;b.onclick=()=>setFloor(i);floorEl.appendChild(b)});
 setFloor(-1);
@@ -306,6 +335,7 @@ document.querySelector('#roof').onchange=e=>roofGroup.visible=e.target.checked;
 document.querySelector('#cut').onchange=e=>{
  const transparent=e.target.checked;
  facade.visible=!transparent;
+ subcourtWallGroups.forEach(g=>g.visible=!transparent);
  if(transparent){roofSurface.material.opacity=.58;roofSurface.material.transparent=true}
  else{roofSurface.material.opacity=1;roofSurface.material.transparent=false}
 };
