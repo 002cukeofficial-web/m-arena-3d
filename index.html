@@ -35,7 +35,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <div id="view"></div>
-<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・Aブロック断面高さ／通路階段反映 v10</small></div></div>
+<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・Aブロック全14列表示／1F床高さ修正 v11</small></div></div>
 <div class="panel">
   <h2>階層表示（選択階を強調）</h2>
   <div class="buttons" id="floors"></div>
@@ -47,7 +47,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   </div>
   <div class="actions"><button class="btn" id="all">全階表示</button><button class="btn" id="reset">視点リセット</button></div>
   <div class="legend"><span><i class="dot" style="background:#b9c8d1"></i>外装・屋根</span><span><i class="dot" style="background:#55778d"></i>床・構造</span><span><i class="dot" style="background:#a87552"></i>観客席</span></div>
-  <div class="status">1F北側Aブロックを更新したv10です。B-B断面図から得た14列の座席中心高さを反映し、内部6本・外側2本の通路に階段を配置しました。通路幅と階段割付の一部は推定値です。座席候補757席（暫定）。座席中心高さは断面図計測値、通路幅・階段の踏面割付は推定値です。</div>
+  <div class="status">1F北側Aブロックを更新したv11です。初期の1F床スラブがAブロック下段を覆っていたため、1F床を地上高さに薄く再設定し、コートも同じ基準高さに調整しました。Aブロック14列・通路8本を表示します。通路幅・階段割付の一部は推定値です。座席候補数は暫定です。</div>
 </div>
 <div class="hint">ドラッグ：回転<br>ピンチ：拡大・縮小<br>2本指ドラッグ：平行移動</div>
 <script type="importmap">
@@ -147,21 +147,27 @@ const floorNames=['1F','2F','3F','4F','5F','6F'];
 for(let f=0;f<6;f++){
   const g=new THREE.Group();root.add(g);floors.push(g);
   const y=levelY[f];
-  floorPlate(g,mainFoot,y,.78,f>0);
+  // v11: The provisional 1F slab was 0.78m thick from datum 0 and occluded
+  // the lower A-block rows. Replace it with a thin ground-level deck whose top is 1FL=0.
+  // Upper-floor decks retain their earlier approximate thickness and elevations.
+  const deckBase = f===0 ? -0.12 : y;
+  const deckThickness = f===0 ? 0.12 : 0.78;
+  const deckTop = deckBase + deckThickness;
+  floorPlate(g,mainFoot,deckBase,deckThickness,f>0);
   // The former oversized west annex footprint is intentionally removed.
   // The sub-court is modeled separately only on the levels where it appears in the plans (1F/2F).
   // External low parapet and major internal concourse edge.
-  perimeter(g,mainFoot,y+.78,.42,.85,M.dark);
+  perimeter(g,mainFoot,deckTop,.42,.85,M.dark);
 
   // The annular floor itself forms the concourse; do not bridge the central void.
   // Vertical circulation cores are kept on the perimeter deck, outside the opening.
-  for(const x of [-60,60])for(const z of [-24,0,24])box(g,x,y+.8,z,3.0,Math.max(1,levelY[f+1]-y-.8),3.0,M.dark);
+  for(const x of [-60,60])for(const z of [-24,0,24])box(g,x,deckTop+.02,z,3.0,Math.max(1,levelY[f+1]-deckTop-.02),3.0,M.dark);
 }
 // Arena court at the 1F playing level.
 const standGroups=[];
 const courtGroup=new THREE.Group();root.add(courtGroup);
-box(courtGroup,0,.78,0,28,.24,15,M.court);
-function courtLine(x1,z1,x2,z2,y=1.05){
+box(courtGroup,0,0,0,28,.18,15,M.court);
+function courtLine(x1,z1,x2,z2,y=.21){
  const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
  const m=new THREE.Mesh(new THREE.BoxGeometry(len,.035,.11),M.line);
  m.position.set((x1+x2)/2,y,(z1+z2)/2);m.rotation.y=-Math.atan2(dz,dx);courtGroup.add(m);
@@ -169,9 +175,9 @@ function courtLine(x1,z1,x2,z2,y=1.05){
 courtLine(-14,0,14,0);courtLine(0,-7.5,0,7.5);
 for(const s of [-1,1]){
  const circle=new THREE.Mesh(new THREE.TorusGeometry(1.8,.055,6,36),M.line);
- circle.rotation.x=Math.PI/2;circle.position.set(s*11,1.08,0);courtGroup.add(circle);
+ circle.rotation.x=Math.PI/2;circle.position.set(s*11,.24,0);courtGroup.add(circle);
  const arc=new THREE.Mesh(new THREE.TorusGeometry(6.2,.045,5,48,Math.PI),M.line);
- arc.rotation.x=Math.PI/2;arc.rotation.z=s===1?0:Math.PI;arc.position.set(s*8,1.08,0);courtGroup.add(arc);
+ arc.rotation.x=Math.PI/2;arc.rotation.z=s===1?0:Math.PI;arc.position.set(s*8,.24,0);courtGroup.add(arc);
 }
 function seatSegment(group,a,b,y,depth=.72,material=M.seat){
  const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
