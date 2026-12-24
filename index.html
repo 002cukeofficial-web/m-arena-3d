@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101923">
-<title>幕張アリーナ 3Dビューア 改訂版</title>
+<title>幕張アリーナ 3Dビューア v12</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -35,7 +35,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <div id="view"></div>
-<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・Aブロック全14列表示／1F床高さ修正 v11</small></div></div>
+<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・Aブロック通路幅／階段反映 v12</small></div></div>
 <div class="panel">
   <h2>階層表示（選択階を強調）</h2>
   <div class="buttons" id="floors"></div>
@@ -47,7 +47,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   </div>
   <div class="actions"><button class="btn" id="all">全階表示</button><button class="btn" id="reset">視点リセット</button></div>
   <div class="legend"><span><i class="dot" style="background:#b9c8d1"></i>外装・屋根</span><span><i class="dot" style="background:#55778d"></i>床・構造</span><span><i class="dot" style="background:#a87552"></i>観客席</span></div>
-  <div class="status">1F北側Aブロックを更新したv11です。初期の1F床スラブがAブロック下段を覆っていたため、1F床を地上高さに薄く再設定し、コートも同じ基準高さに調整しました。Aブロック14列・通路8本を表示します。通路幅・階段割付の一部は推定値です。座席候補数は暫定です。</div>
+  <div class="status">1F北側Aブロックを更新したv12です。内部通路6本は座席端間約1.322m、外側通路2本は約1.337mを採用。座席列間の高低差を2分割し、通路階段の蹴上を約0.11～0.14mに調整しています。踏面・段床境界は一部推定値です。座席記号抽出数は1,070席（図面記号ベース・要最終照合）。</div>
 </div>
 <div class="hint">ドラッグ：回転<br>ピンチ：拡大・縮小<br>2本指ドラッグ：平行移動</div>
 <script type="importmap">
@@ -263,14 +263,16 @@ if(aSeatMesh.instanceColor)aSeatMesh.instanceColor.needsUpdate=true;
 aSeatMesh.frustumCulled=false;aBlockSeatGroup.add(aSeatMesh);standGroups[0].add(aBlockSeatGroup);
 const aBlockSeatCount=aBlockInstances.length;
 
-// Aisles: six internal channels and two outer channels. Widths are working estimates
-// informed by the vector seat gaps and the supplied red-marked aisle reference image.
-// Each inter-row height change is divided into two half-risers, targeting roughly 105-135mm.
+// Aisles: widths use the vector-measured seat-end clear gaps.
+// Internal 1-6: 1.322m; outer 7-8: 1.337m. These are seat-symbol clear gaps,
+// not wall/handrail inside dimensions. Each row-to-row height change is split into
+// two stair rises, yielding approximately 0.11-0.14m per rise.
 const aAisleGroup=new THREE.Group();
 const aisleMat=mat(0x9aa7ae,.76);
 const stairTopMat=mat(0xb8c2c8,.72);
 const aisleCenters=[-16.926,-10.095,-3.299,3.602,10.327,17.229];
-const internalAisleWidth=1.15; // estimated clear width (m), not a dimension-line value
+const internalAisleWidth=1.322; // vector-derived seat-end clear gap (m)
+const outerAisleWidth=1.337; // vector-derived seat-end clear gap (m)
 function addAisleTread(cx,z,yTop,width,depth=.43){
  const tread=box(aAisleGroup,cx,yTop-.075,z,width,.075,depth,stairTopMat);
  tread.userData={aisleStep:true,estimated:true};
@@ -294,16 +296,16 @@ for(let ri=0;ri<13;ri++){
   let leftNext,rightNext;
   if(ri+1<=1){leftNext=-27.55;rightNext=27.90;}
   else{leftNext=Math.min(...next.x)-.62;rightNext=Math.max(...next.x)+.62;}
-  addAisleTread(leftCx+(leftNext-leftCx)*t,z,y,.78,.43);
-  addAisleTread(rightCx+(rightNext-rightCx)*t,z,y,.78,.43);
+  addAisleTread(leftCx+(leftNext-leftCx)*t,z,y,outerAisleWidth,.43);
+  addAisleTread(rightCx+(rightNext-rightCx)*t,z,y,outerAisleWidth,.43);
  }
 }
 // Bottom transition to the event floor: one additional landing/tread per aisle.
 const floorEdgeZ=-13.35, bottomZ=aBlockRows[13].z;
 const bottomY=aBlockSeatBottomY[13]-.18;
 for(const ax of aisleCenters)addAisleTread(ax,(bottomZ+floorEdgeZ)/2,bottomY/2,internalAisleWidth,.48);
-addAisleTread(-27.1,(bottomZ+floorEdgeZ)/2,bottomY/2,.78,.48);
-addAisleTread(27.45,(bottomZ+floorEdgeZ)/2,bottomY/2,.78,.48);
+addAisleTread(-27.1,(bottomZ+floorEdgeZ)/2,bottomY/2,outerAisleWidth,.48);
+addAisleTread(27.45,(bottomZ+floorEdgeZ)/2,bottomY/2,outerAisleWidth,.48);
 standGroups[0].add(aAisleGroup);
 
 // West-side sub-court: separately modeled on 1F and 2F, matching the submitted plans.
