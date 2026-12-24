@@ -35,7 +35,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <div id="view"></div>
-<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・Aブロック段床／通路一体化 v13</small></div></div>
+<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・Aブロック段床／通路床面連続化 v14</small></div></div>
 <div class="panel">
   <h2>階層表示（選択階を強調）</h2>
   <div class="buttons" id="floors"></div>
@@ -47,7 +47,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   </div>
   <div class="actions"><button class="btn" id="all">全階表示</button><button class="btn" id="reset">視点リセット</button></div>
   <div class="legend"><span><i class="dot" style="background:#b9c8d1"></i>外装・屋根</span><span><i class="dot" style="background:#55778d"></i>床・構造</span><span><i class="dot" style="background:#a87552"></i>観客席</span></div>
-  <div class="status">1F北側Aブロック v13。各座席列の段床高さを基準に、通路にも同じ高さの踊り場を設け、列間のみ2段の階段で接続する構造に変更しました。内部通路6本は約1.322m、外側通路2本は約1.337m。座席候補数1,070席は図面記号ベースで、最終照合前です。</div>
+  <div class="status">1F北側Aブロック v14。通路の各列踊り場を座席下段床と同じ奥行き（0.86m）に拡張し、同じ列の床面が通路まで連続するよう修正しました。通路幅は内部6本約1.322m、外側2本約1.337m。列間の段差接続は暫定形状で、蹴上・踏面は断面との再照合対象です。座席候補数1,070席は図面記号ベースで最終照合前です。</div>
 </div>
 <div class="hint">ドラッグ：回転<br>ピンチ：拡大・縮小<br>2本指ドラッグ：平行移動</div>
 <script type="importmap">
@@ -263,16 +263,17 @@ if(aSeatMesh.instanceColor)aSeatMesh.instanceColor.needsUpdate=true;
 aSeatMesh.frustumCulled=false;aBlockSeatGroup.add(aSeatMesh);standGroups[0].add(aBlockSeatGroup);
 const aBlockSeatCount=aBlockInstances.length;
 
-// Aisles v13: each row has a level landing at exactly the same elevation as
-// the seat-row platform. Only the interval between adjacent row landings is stepped.
-// This makes the aisle part of the same stepped seating structure, not a separate stair.
+// Aisles v14: the aisle landing at each row uses the SAME 0.86m depth as the
+// seat-row platform. Thus the row-level floor continues across seat bays and aisle
+// without a narrow, detached white strip. The inter-row stair geometry remains
+// provisional and is kept separate for the next section-profile verification.
 const aAisleGroup=new THREE.Group();
 const aisleMat=mat(0x9aa7ae,.76);
 const stairTopMat=mat(0xb8c2c8,.72);
 const aisleCenters=[-16.926,-10.095,-3.299,3.602,10.327,17.229];
 const internalAisleWidth=1.322; // vector-derived seat-end clear gap (m)
 const outerAisleWidth=1.337; // vector-derived seat-end clear gap (m)
-const aisleLandingDepth=.20; // estimated landing depth along the row direction
+const aisleLandingDepth=.86; // match the 0.86m seat-row platform depth
 const aisleStepThickness=.10;
 function addAisleLanding(cx,z,topY,width){
   // Landing top is flush with the corresponding seat-row platform top.
@@ -294,7 +295,9 @@ for(let ri=0;ri<aBlockRows.length;ri++){
   addAisleLanding(outerAisleX(row,'left'),row.z,topY,outerAisleWidth);
   addAisleLanding(outerAisleX(row,'right'),row.z,topY,outerAisleWidth);
 }
-// Two equal-rise steps connect each pair of row-level landings.
+// Transitional stair treads connect adjacent row-level landings. Their geometry is
+// still provisional; the key v14 correction is that each row landing now spans
+// the full seat-platform depth and is flush with the seat-row platform.
 for(let ri=0;ri<13;ri++){
   const row1=aBlockRows[ri],row2=aBlockRows[ri+1];
   const z1=row1.z,z2=row2.z,pitch=Math.abs(z2-z1);
