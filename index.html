@@ -1,64 +1,302 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101923"><title>幕張アリーナ 3Dビューア</title>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101923">
+<title>幕張アリーナ 3Dビューア 改訂版</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101923;color:#edf3f8;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}#view{position:absolute;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}.brand,.panel,.hint{background:#152331eF;border:1px solid #344657;border-radius:12px;box-shadow:0 8px 24px #0005}.brand{padding:10px 13px;pointer-events:auto}.brand strong{display:block;font-size:14px;letter-spacing:.04em}.brand small{color:#9fb2c3;font-size:10px}.panel{position:absolute;left:12px;bottom:12px;width:min(310px,calc(100vw - 24px));padding:12px;max-height:54vh;overflow:auto}.panel h2{font-size:12px;color:#9fb2c3;margin:0 0 8px}.buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.btn{border:1px solid #40566b;background:#213447;color:#edf3f8;border-radius:8px;padding:9px 5px;font-size:12px}.btn.active{background:#2e668e;border-color:#67b6e8}.toggles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}.toggle{display:flex;gap:7px;align-items:center;font-size:12px;color:#d7e2eb}.toggle input{accent-color:#59a9dd;width:17px;height:17px}.actions{display:flex;gap:6px;margin-top:10px}.actions .btn{flex:1}.hint{position:absolute;right:12px;bottom:14px;padding:9px 11px;font-size:11px;color:#b6c5d1;max-width:190px}.status{font-size:10px;color:#92a8ba;margin-top:8px;line-height:1.5}.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:10px;color:#aebdca}.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}@media(max-width:520px){.hint{display:none}.panel{max-height:43vh}.brand{top:8px}}
-</style></head><body><div id="view"></div>
-<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>（仮称）幕張アリーナ開発計画・概略モデル</small></div></div>
-<div class="panel"><h2>階層表示（選択した階を強調）</h2><div class="buttons" id="floors"></div><div class="toggles"><label class="toggle"><input id="roof" type="checkbox" checked>屋根を表示</label><label class="toggle"><input id="cut" type="checkbox">外壁を透過</label><label class="toggle"><input id="stands" type="checkbox" checked>観客席を表示</label><label class="toggle"><input id="rooms" type="checkbox" checked>主要諸室を表示</label></div><div class="actions"><button class="btn" id="all">全階表示</button><button class="btn" id="reset">視点リセット</button></div><div class="legend"><span><i class="dot" style="background:#b9c8d1"></i>建物外装</span><span><i class="dot" style="background:#4b718b"></i>床・構造</span><span><i class="dot" style="background:#b78358"></i>観客席</span></div><div class="status">図面から形状を読み取って再構成した初期試作です。寸法・部屋配置は一部概略化しています。</div></div>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101923;color:#edf3f8;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+#view{position:absolute;inset:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.brand,.panel,.hint{background:rgba(20,34,48,.94);border:1px solid #3a5063;border-radius:13px;box-shadow:0 8px 26px #0006}
+.brand{padding:10px 14px;pointer-events:auto}
+.brand strong{display:block;font-size:14px;letter-spacing:.05em}
+.brand small{color:#a9bac8;font-size:11px}
+.panel{position:absolute;left:12px;bottom:12px;width:min(350px,calc(100vw - 24px));padding:13px;max-height:56vh;overflow:auto;backdrop-filter:blur(8px)}
+.panel h2{font-size:12px;color:#b5c5d2;margin:0 0 9px}
+.buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.btn{border:1px solid #465e72;background:#20364a;color:#edf3f8;border-radius:8px;padding:9px 5px;font-size:12px;min-height:36px}
+.btn.active{background:#2b668f;border-color:#72bce8}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:9px 8px;margin-top:11px}
+.toggle{display:flex;gap:7px;align-items:center;font-size:12px;color:#d8e2ea}
+.toggle input{accent-color:#63b4e7;width:17px;height:17px}
+.actions{display:flex;gap:7px;margin-top:11px}
+.actions .btn{flex:1}
+.legend{display:flex;gap:11px;flex-wrap:wrap;margin-top:9px;font-size:10px;color:#aebdca}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+.status{font-size:10px;color:#94a9b9;margin-top:8px;line-height:1.55}
+.hint{position:absolute;right:12px;bottom:14px;padding:9px 11px;font-size:11px;color:#b6c5d1;max-width:185px;line-height:1.6}
+@media(max-width:600px){.hint{display:none}.panel{max-height:42vh;padding:11px}.brand{padding:8px 11px}.brand strong{font-size:12px}.brand small{font-size:10px}.btn{padding:8px 4px;font-size:11px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div class="top"><div class="brand"><strong>MAKUHARI ARENA / 3D</strong><small>図面照合・建築模型型 改訂版（概略）</small></div></div>
+<div class="panel">
+  <h2>階層表示（選択階を強調）</h2>
+  <div class="buttons" id="floors"></div>
+  <div class="toggles">
+    <label class="toggle"><input id="roof" type="checkbox" checked>屋根を表示</label>
+    <label class="toggle"><input id="cut" type="checkbox">外壁を透過</label>
+    <label class="toggle"><input id="stands" type="checkbox" checked>観客席を表示</label>
+    <label class="toggle"><input id="rooms" type="checkbox" checked>主要諸室を表示</label>
+  </div>
+  <div class="actions"><button class="btn" id="all">全階表示</button><button class="btn" id="reset">視点リセット</button></div>
+  <div class="legend"><span><i class="dot" style="background:#b9c8d1"></i>外装・屋根</span><span><i class="dot" style="background:#55778d"></i>床・構造</span><span><i class="dot" style="background:#a87552"></i>観客席</span></div>
+  <div class="status">1〜6階平面図・立面図・断面図を参照した改訂試作です。外形・階高・室配置は図面をもとにした概略再構成で、寸法保証のあるBIM/CADモデルではありません。</div>
+</div>
 <div class="hint">ドラッグ：回転<br>ピンチ：拡大・縮小<br>2本指ドラッグ：平行移動</div>
 <script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-  }
-}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'three';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-const host=document.querySelector('#view');const scene=new THREE.Scene();scene.background=new THREE.Color(0x101923);scene.fog=new THREE.Fog(0x101923,230,430);
-const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,1000);camera.position.set(175,145,190);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.target.set(0,18,0);controls.minDistance=55;controls.maxDistance=360;controls.maxPolarAngle=Math.PI*.49;
-scene.add(new THREE.HemisphereLight(0xdcecff,0x34404b,2.0));const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-90,180,100);scene.add(sun);
-const grid=new THREE.GridHelper(260,26,0x34495a,0x263846);grid.position.y=-.25;scene.add(grid);
-const root=new THREE.Group();scene.add(root);const floorGroups=[];const roomGroups=[];const wallGroups=[];let roofGroup,standGroup;
-const mats={slab:new THREE.MeshStandardMaterial({color:0x607d91,roughness:.82}),wall:new THREE.MeshStandardMaterial({color:0xc2cbd0,roughness:.7}),glass:new THREE.MeshStandardMaterial({color:0x6e9caf,metalness:.18,roughness:.28,transparent:true,opacity:.62}),dark:new THREE.MeshStandardMaterial({color:0x263746,roughness:.85}),seat:new THREE.MeshStandardMaterial({color:0x9c6848,roughness:.8}),court:new THREE.MeshStandardMaterial({color:0xc9b995,roughness:.85}),room:new THREE.MeshStandardMaterial({color:0x8ca6b7,roughness:.9}),roof:new THREE.MeshStandardMaterial({color:0x9daab1,roughness:.8,side:THREE.DoubleSide})};
-function octShape(w,d,clip=.16){const x=w/2,z=d/2,cx=x*clip,cz=z*clip;return [[-x+cx,-z],[x-cx,-z],[x,-z+cz],[x,z-cz],[x-cx,z],[-x+cx,z],[-x,z-cz],[-x,-z+cz]]}
-function prism(points,y,h,mat,parent=root){const shape=new THREE.Shape();points.forEach((p,i)=>i?shape.lineTo(p[0],p[1]):shape.moveTo(p[0],p[1]));shape.closePath();const geo=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});geo.rotateX(Math.PI/2); // shape XY -> XZ; depth becomes -Y
-geo.translate(0,y+h,0);const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=false;mesh.receiveShadow=false;parent.add(mesh);return mesh}
-function box(parent,x,y,z,w,h,d,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y+h/2,z);parent.add(m);return m}
-// level heights derived from elevation drawing; floor datum values are approximate
-const levels=[0,5.4,8.4,14.5,21.9,26.9,31.7,37.5];const labels=['1F','2F','3F','4F','5F','6F'];
-for(let i=0;i<6;i++){const g=new THREE.Group();root.add(g);floorGroups.push(g);const y=levels[i];prism(octShape(144-i*2.2,120-i*2.0,.18),y,.85,mats.slab,g);
- // perimeter facade bands, broken into eight segments
- const pts=octShape(144-i*2.2,120-i*2,.18);for(let j=0;j<pts.length;j++){const a=pts[j],b=pts[(j+1)%pts.length];const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);const m=box(g,(a[0]+b[0])/2,y+.85,(a[1]+b[1])/2,len,.35,1.0,mats.dark);m.rotation.y=-Math.atan2(dz,dx)}
- // primary concourse circulation ring as four simplified strips around central bowl
- const ring=box(g,0,y+.86,0,104,.22,82,mats.room);ring.material=mats.room;
+
+const host=document.querySelector('#view');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x101923);
+scene.fog=new THREE.Fog(0x101923,260,520);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,1200);
+camera.position.set(190,150,205);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+host.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.065;controls.target.set(-3,17,0);
+controls.minDistance=55;controls.maxDistance=390;controls.maxPolarAngle=Math.PI*.49;
+scene.add(new THREE.HemisphereLight(0xe5f1ff,0x3c4852,2.1));
+const sun=new THREE.DirectionalLight(0xfff4e5,2.25);sun.position.set(-110,190,130);scene.add(sun);
+const fill=new THREE.DirectionalLight(0x9fc7e6,.75);fill.position.set(130,90,-120);scene.add(fill);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,360),new THREE.MeshStandardMaterial({color:0x17232d,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.65;scene.add(ground);
+const grid=new THREE.GridHelper(300,30,0x405365,0x293b4a);grid.position.y=-.6;scene.add(grid);
+
+const root=new THREE.Group();scene.add(root);
+const floors=[],roomGroups=[],facadeGroups=[];
+let roofGroup,standGroup,arenaShell;
+const mat=(color,roughness=.8,metalness=0,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color,roughness,metalness,transparent,opacity,side:THREE.DoubleSide});
+const M={
+ slab:mat(0x637f92,.82), slabEdge:mat(0x344d60,.8), concrete:mat(0xb7c1c7,.78),
+ glass:mat(0x79a9bc,.25,.18,true,.46), glassDark:mat(0x38586b,.35,.1,true,.7),
+ cladding:mat(0x9ca9b0,.7,.18), claddingLight:mat(0xc3cbd0,.68,.12),
+ dark:mat(0x263947,.86), room:mat(0x91a9b8,.9), roomAlt:mat(0x829bad,.9),
+ seat:mat(0x9a6748,.9), seat2:mat(0xb17c58,.9), court:mat(0xcbbd9e,.9),
+ roof:mat(0xb5bec3,.72,.18), roofDark:mat(0x526675,.75,.15), line:mat(0x625b50,.9)
+};
+
+// Footprints are traced approximately from the submitted plans.
+// Main arena is an asymmetric clipped polygon; a lower western service/entry wing is attached.
+const mainFoot=[[-57,-42],[-43,-55],[28,-57],[53,-43],[62,-20],[62,26],[46,49],[18,55],[-31,53],[-55,34],[-62,12],[-62,-24]];
+const westWing=[[-111,-31],[-94,-43],[-58,-42],[-53,-20],[-53,20],[-66,42],[-98,39],[-112,20]];
+const westWing2=[[-101,-30],[-66,-39],[-55,-18],[-56,20],[-76,35],[-104,26]];
+function shapeMesh(points,y,depth,material,parent){
+  const s=new THREE.Shape();points.forEach((p,i)=>{const x=p[0],z=-p[1];i?s.lineTo(x,z):s.moveTo(x,z)});s.closePath();
+  const g=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false,curveSegments:2});
+  g.rotateX(-Math.PI/2);g.translate(0,y,0);
+  const m=new THREE.Mesh(g,material);parent.add(m);return m;
 }
-// Main arena bowl, court and stepped seating
-standGroup=new THREE.Group();root.add(standGroup);box(standGroup,0,8.55,0,28,.28,15,mats.court);
-// court markings
-const lineMat=new THREE.MeshBasicMaterial({color:0x645b4b});function line(x1,z1,x2,z2,y=8.72){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);const m=new THREE.Mesh(new THREE.BoxGeometry(len,.025,.09),lineMat);m.position.set((x1+x2)/2,y,(z1+z2)/2);m.rotation.y=-Math.atan2(dz,dx);standGroup.add(m)}
-line(-14,0,14,0);line(0,-7.5,0,7.5);for(const s of [-1,1]){const arc=new THREE.Mesh(new THREE.TorusGeometry(1.8,.045,5,32),lineMat);arc.rotation.x=Math.PI/2;arc.position.set(s*11,8.74,0);standGroup.add(arc)}
-// stepped polygonal seating tiers, built as low-poly rings
-for(let tier=0;tier<9;tier++){const w=39+tier*3.5,d=27+tier*3.1,y=9.2+tier*.78;const pts=octShape(w,d,.2);const geo=new THREE.BufferGeometry();const verts=[];for(let k=0;k<pts.length;k++){const a=pts[k],b=pts[(k+1)%pts.length];verts.push(a[0],y,a[1],b[0],y,b[1],b[0],y+.55,b[1],a[0],y,a[1],b[0],y+.55,b[1],a[0],y+.55,a[1])}geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:tier%2?0x936342:0xb17b55,roughness:.9,side:THREE.DoubleSide}));standGroup.add(mesh)}
-// Room blocks around outer ring on floors 1-4 (illustrative placements, not exact room survey)
-const roomDefs=[[-48,-35,15,9],[-23,-42,18,7],[8,-42,18,7],[44,-34,17,10],[55,-8,10,17],[54,24,13,12],[27,43,18,8],[-8,43,18,8],[-43,34,18,10],[-55,5,10,17]];
-for(let f=0;f<4;f++){const g=new THREE.Group();root.add(g);roomGroups.push(g);for(let i=0;i<roomDefs.length;i++){const [x,z,w,d]=roomDefs[i];box(g,x,levels[f]+1.05,z,w,Math.max(1.8,levels[f+1]-levels[f]-1.4),d,mats.room)} }
-// External curtain-wall facade, segmented by floor bands
-const facade=new THREE.Group();root.add(facade);for(let f=0;f<6;f++){const y=levels[f]+1.1;const pts=octShape(145-f*2,121-f*2,.18);for(let j=0;j<pts.length;j++){const a=pts[j],b=pts[(j+1)%pts.length],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);const m=box(facade,(a[0]+b[0])/2,y,(a[1]+b[1])/2,len,Math.max(1.3,levels[f+1]-levels[f]-1.4),.65,f<2?mats.glass:mats.wall);m.rotation.y=-Math.atan2(dz,dx)}}
-// Roof: shallow curved-looking polygonal canopy with central opening impression
-roofGroup=new THREE.Group();root.add(roofGroup);const roofBase=box(roofGroup,0,37.7,0,130,1.1,105,mats.roof);roofBase.scale.y=1;for(let z=-48;z<=48;z+=16){const beam=box(roofGroup,0,39.0,z,132,.45,.65,mats.dark)}for(let x=-60;x<=60;x+=20){const beam=box(roofGroup,x,39.0,0,.55,.45,100,mats.dark)}
-// Roof perimeter lip
-const roofPts=octShape(136,111,.18);for(let j=0;j<roofPts.length;j++){const a=roofPts[j],b=roofPts[(j+1)%roofPts.length],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);const m=box(roofGroup,(a[0]+b[0])/2,40,(a[1]+b[1])/2,len,.45,.8,mats.roof);m.rotation.y=-Math.atan2(dz,dx)}
-// Label pins
-function label(text,x,y,z){const c=document.createElement('canvas');c.width=256;c.height=64;const ctx=c.getContext('2d');ctx.fillStyle='#10202c';ctx.fillRect(0,0,256,64);ctx.fillStyle='#e9f4fa';ctx.font='bold 28px sans-serif';ctx.fillText(text,12,42);const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));s.position.set(x,y,z);s.scale.set(24,6,1);root.add(s)}label('ARENA / COURT',0,17,0);
-// Floor selector
-const floorEl=document.querySelector('#floors');let selected=-1;function setFloor(n){selected=n;floorGroups.forEach((g,i)=>{g.visible=n===-1||i===n;g.traverse(o=>{if(o.isMesh)o.material=o.material})});roomGroups.forEach((g,i)=>g.visible=(n===-1?true:i===n));document.querySelectorAll('[data-floor]').forEach(b=>b.classList.toggle('active',Number(b.dataset.floor)===n));}
-labels.forEach((l,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=l;b.dataset.floor=i;b.onclick=()=>setFloor(i);floorEl.appendChild(b)});setFloor(-1);
-document.querySelector('#all').onclick=()=>setFloor(-1);document.querySelector('#roof').onchange=e=>roofGroup.visible=e.target.checked;document.querySelector('#cut').onchange=e=>{facade.visible=!e.target.checked;floorGroups.forEach(g=>g.children.forEach(o=>{if(o.material===mats.slab)o.material=mats.slab}))};document.querySelector('#stands').onchange=e=>standGroup.visible=e.target.checked;document.querySelector('#rooms').onchange=e=>roomGroups.forEach(g=>g.visible=e.target.checked&&(selected===-1||roomGroups.indexOf(g)===selected));
-function reset(){camera.position.set(175,145,190);controls.target.set(0,18,0);controls.update()}document.querySelector('#reset').onclick=reset;
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
-</script></body></html>
+function box(parent,x,y,z,w,h,d,material,opts={}){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+  m.position.set(x,y+h/2,z);if(opts.rx)m.rotation.x=opts.rx;if(opts.ry)m.rotation.y=opts.ry;parent.add(m);return m;
+}
+function wallSegment(parent,a,b,y,h,thick,material){
+  const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+  const m=box(parent,(a[0]+b[0])/2,y,(a[1]+b[1])/2,len,h,thick,material);
+  m.rotation.y=-Math.atan2(dz,dx);return m;
+}
+function perimeter(parent,points,y,h,thick,material,skip=[]){
+  for(let i=0;i<points.length;i++)if(!skip.includes(i))wallSegment(parent,points[i],points[(i+1)%points.length],y,h,thick,material);
+}
+function floorPlate(group,points,y,thick=.7){
+  shapeMesh(points,y,thick,M.slab,group);
+  perimeter(group,points,y,thick,1.0,M.slabEdge);
+}
+// Levels approximate the floor datums read from the section/elevation drawings.
+const levelY=[0,5.4,11.4,18.0,24.5,31.0,37.5];
+const floorNames=['1F','2F','3F','4F','5F','6F'];
+for(let f=0;f<6;f++){
+  const g=new THREE.Group();root.add(g);floors.push(g);
+  const y=levelY[f];
+  floorPlate(g,mainFoot,y,.78);
+  if(f<4)floorPlate(g,westWing2,y,.68);
+  // External low parapet and major internal concourse edge.
+  perimeter(g,mainFoot,y+.78,.42,.85,M.dark);
+  if(f<4)perimeter(g,westWing2,y+.68,.35,.75,M.dark);
+  // Concourse ring represented by broad peripheral deck strips, leaving the arena bowl open.
+  const concourse=box(g,-1,y+.82,0,104,.26,8,M.room);concourse.material=M.room;
+  const concourse2=box(g,-1,y+.82,-43,94,.26,7,M.room);
+  const concourse3=box(g,-1,y+.82,43,94,.26,7,M.room);
+  // Vertical cores along the east and west sides.
+  for(const x of [-49,49])for(const z of [-25,0,25])box(g,x,y+.8,z,3.2,Math.max(1,levelY[f+1]-y-.8),3.5,M.dark);
+}
+// Arena floor and bowl
+standGroup=new THREE.Group();root.add(standGroup);
+box(standGroup,0,5.48,0,28,.24,15,M.court);
+function floorLine(x1,z1,x2,z2,y=5.75){
+ const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+ const m=new THREE.Mesh(new THREE.BoxGeometry(len,.035,.11),M.line);
+ m.position.set((x1+x2)/2,y,(z1+z2)/2);m.rotation.y=-Math.atan2(dz,dx);standGroup.add(m);
+}
+floorLine(-14,0,14,0);floorLine(0,-7.5,0,7.5);
+for(const s of [-1,1]){
+ const circle=new THREE.Mesh(new THREE.TorusGeometry(1.8,.055,6,36),M.line);
+ circle.rotation.x=Math.PI/2;circle.position.set(s*11,5.78,0);standGroup.add(circle);
+ const arc=new THREE.Mesh(new THREE.TorusGeometry(6.2,.045,5,48,Math.PI),M.line);
+ arc.rotation.x=Math.PI/2;arc.rotation.z=s===1?0:Math.PI;arc.position.set(s*8,5.78,0);standGroup.add(arc);
+}
+// Rows of seating on four sides; rows rise toward the outside as in the section drawing.
+function seatRow(x,z,w,d,y,orientation,material){
+ const m=box(standGroup,x,y,z,w,.34,d,material);
+ if(orientation==='x')m.rotation.z=-.055;
+}
+for(let r=0;r<17;r++){
+ const y=6.2+r*.62;
+ const inset=r*1.65;
+ const halfW=34+inset,halfD=23+inset;
+ seatRow(0,-halfD,halfW,.72,y,'x',r%2?M.seat:M.seat2);
+ seatRow(0,halfD,halfW,.72,y,'x',r%2?M.seat2:M.seat);
+ seatRow(-halfW,0,.72,halfD*2,y,'z',r%2?M.seat:M.seat2);
+ seatRow(halfW,0,.72,halfD*2,y,'z',r%2?M.seat2:M.seat);
+}
+// Corner seating wedges, giving the bowl a clipped/octagonal profile.
+for(let c=0;c<4;c++)for(let r=0;r<12;r++){
+ const sX=c%2===0?-1:1,sZ=c<2?-1:1;
+ const x=sX*(30+r*1.55),z=sZ*(19+r*1.45);
+ const m=box(standGroup,x,6.2+r*.62,z,2.3,.32,2.3,r%2?M.seat:M.seat2);
+ m.rotation.y=(sX===sZ?Math.PI/4:-Math.PI/4);
+}
+// Additional west-side practice/training court visible on level 1 plan.
+const training=new THREE.Group();root.add(training);
+box(training,-82,.82,0,22,.2,13,M.court);
+function miniLine(x1,z1,x2,z2,y=1.05){const dx=x2-x1,dz=z2-z1,l=Math.hypot(dx,dz);const m=box(training,(x1+x2)/2,y,(z1+z2)/2,l,.025,.08,M.line);m.rotation.y=-Math.atan2(dz,dx)}
+miniLine(-93,0,-71,0);miniLine(-82,-6.5,-82,6.5);
+
+// Floor-specific room blocks: representative zones are positioned from the floor plans.
+// They are grouped by level so floor isolation remains useful; exact room dimensions are not claimed.
+const roomDefs=[
+ // 1F: lobby, entrance, service and back-of-house zones
+ {f:0,x:-68,z:0,w:28,d:28,h:3.7,c:0x9bb3c1},{f:0,x:-25,z:-43,w:30,d:9,h:3.8,c:0x839eae},
+ {f:0,x:20,z:-44,w:34,d:8,h:3.8,c:0x9bb3c1},{f:0,x:48,z:0,w:12,d:28,h:3.8,c:0x839eae},
+ {f:0,x:23,z:44,w:38,d:8,h:3.8,c:0x9bb3c1},{f:0,x:-20,z:43,w:26,d:8,h:3.8,c:0x839eae},
+ // 2F: concourse, concessions, toilets, back-of-house
+ {f:1,x:-48,z:-43,w:18,d:8,h:3.5,c:0x9bb3c1},{f:1,x:-10,z:-46,w:18,d:7,h:3.5,c:0x839eae},
+ {f:1,x:28,z:-45,w:20,d:8,h:3.5,c:0x9bb3c1},{f:1,x:51,z:0,w:8,d:28,h:3.5,c:0x839eae},
+ {f:1,x:25,z:45,w:20,d:7,h:3.5,c:0x9bb3c1},{f:1,x:-24,z:44,w:18,d:8,h:3.5,c:0x839eae},
+ // 3F: suite boxes and VIP/concourse areas
+ {f:2,x:-40,z:-43,w:17,d:9,h:3.4,c:0xa5b7c1},{f:2,x:-17,z:-44,w:17,d:9,h:3.4,c:0x829bab},
+ {f:2,x:7,z:-44,w:17,d:9,h:3.4,c:0xa5b7c1},{f:2,x:31,z:-43,w:17,d:9,h:3.4,c:0x829bab},
+ {f:2,x:-40,z:43,w:17,d:9,h:3.4,c:0xa5b7c1},{f:2,x:-16,z:43,w:17,d:9,h:3.4,c:0x829bab},
+ {f:2,x:9,z:43,w:17,d:9,h:3.4,c:0xa5b7c1},{f:2,x:33,z:43,w:17,d:9,h:3.4,c:0x829bab},
+ // 4F-6F: concourse/service rooms at upper levels
+ {f:3,x:-42,z:-45,w:20,d:8,h:3.5,c:0x9bb3c1},{f:3,x:0,z:-46,w:22,d:8,h:3.5,c:0x839eae},{f:3,x:40,z:43,w:18,d:8,h:3.5,c:0x9bb3c1},
+ {f:4,x:-38,z:-45,w:20,d:8,h:3.5,c:0x9bb3c1},{f:4,x:5,z:45,w:22,d:8,h:3.5,c:0x839eae},
+ {f:5,x:-35,z:-45,w:18,d:8,h:3.5,c:0x9bb3c1},{f:5,x:34,z:44,w:18,d:8,h:3.5,c:0x839eae}
+];
+for(let f=0;f<6;f++){
+ const g=new THREE.Group();root.add(g);roomGroups.push(g);
+ for(const d of roomDefs.filter(x=>x.f===f)){
+  const material=mat(d.c,.88);
+  box(g,d.x,levelY[f]+.9,d.z,d.w,d.h,d.d,material);
+  // Low partition wall on the room front to make spaces legible from above.
+  box(g,d.x,levelY[f]+.9+d.h,d.z-d.d/2,d.w,.18,.35,M.concrete);
+ }
+}
+// Main outer facade, stepped by floor and with glass at public lower levels.
+const facade=new THREE.Group();root.add(facade);facadeGroups.push(facade);
+for(let f=0;f<6;f++){
+ const y=levelY[f]+.85,h=levelY[f+1]-levelY[f]-.95;
+ const material=f<2?M.glass:(f===2?M.glassDark:M.cladding);
+ perimeter(facade,mainFoot,y,h,.85,material);
+ // Vertical fins rhythm along each elevation segment.
+ for(let i=0;i<mainFoot.length;i++){
+  const a=mainFoot[i],b=mainFoot[(i+1)%mainFoot.length],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+  const n=Math.max(2,Math.floor(len/3.2));
+  for(let k=0;k<=n;k++){
+   const t=k/n,x=a[0]+dx*t,z=a[1]+dz*t;
+   const fin=box(facade,x,y,z,.22,h,.42,f<2?M.claddingLight:M.cladding);
+   fin.rotation.y=-Math.atan2(dz,dx);
+  }
+ }
+}
+// West wing lower facade and entrance glazing.
+for(let f=0;f<4;f++){
+ const y=levelY[f]+.72,h=levelY[f+1]-levelY[f]-.85;
+ perimeter(facade,westWing2,y,h,.75,f<2?M.glass:M.cladding);
+}
+// Entrance canopy along the west/south-west approach.
+const canopy=new THREE.Group();root.add(canopy);
+box(canopy,-75,5.0,38,42,.55,12,M.roof);
+for(let x=-94;x<=-56;x+=9)box(canopy,x,1.0,38,.35,4.0,.35,M.dark);
+
+// Roof canopy: shallow arched profile based on the section drawing (eaves ~37.5m, crown ~41.6m).
+roofGroup=new THREE.Group();root.add(roofGroup);
+const roofGeo=new THREE.BufferGeometry(),verts=[],indices=[];
+const nx=32,nz=24;
+for(let i=0;i<=nx;i++){
+ const x=-60+i*120/nx;
+ for(let j=0;j<=nz;j++){
+  const z=-55+j*110/nz;
+  const y=37.55+4.05*(1-Math.pow(z/55,2))-.25*Math.pow(x/60,2);
+  verts.push(x,y,z);
+ }
+}
+for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+ const a=i*(nz+1)+j,b=a+nz+1;indices.push(a,b,a+1,b,b+1,a+1);
+}
+roofGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));roofGeo.setIndex(indices);roofGeo.computeVertexNormals();
+const roofSurface=new THREE.Mesh(roofGeo,M.roof);roofGroup.add(roofSurface);
+const roofRibs=new THREE.Group();roofGroup.add(roofRibs);
+for(let x=-57;x<=57;x+=9){
+ const points=[];
+ for(let j=0;j<=24;j++){const z=-54+j*108/24;const y=37.7+4.05*(1-Math.pow(z/55,2))-.25*Math.pow(x/60,2)+.08;points.push(new THREE.Vector3(x,y,z))}
+ const curve=new THREE.CatmullRomCurve3(points);
+ roofRibs.add(new THREE.Mesh(new THREE.TubeGeometry(curve,36,.22,6,false),M.roofDark));
+}
+for(let z of [-49,-35,-21,-7,7,21,35,49]){
+ const y=37.55+4.05*(1-Math.pow(z/55,2));
+ box(roofGroup,0,y,z,118,.22,.3,M.roofDark);
+}
+// Roof edge fascia.
+perimeter(roofGroup,mainFoot,37.3,1.0,1.0,M.roof);
+const westRoof=new THREE.Group();roofGroup.add(westRoof);
+box(westRoof,-82,17,0,46,.8,38,M.roof);
+
+// Floor selector and controls
+const floorEl=document.querySelector('#floors');
+let selected=-1;
+function setFloor(n){
+ selected=n;
+ floors.forEach((g,i)=>{g.visible=n===-1||i===n;g.traverse(o=>{if(o.isMesh)o.material=o.material})});
+ roomGroups.forEach((g,i)=>g.visible=(n===-1||i===n)&&document.querySelector('#rooms').checked);
+ document.querySelectorAll('[data-floor]').forEach(b=>b.classList.toggle('active',Number(b.dataset.floor)===n));
+ training.visible=(n===-1||n===0);
+}
+floorNames.forEach((name,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=name;b.dataset.floor=i;b.onclick=()=>setFloor(i);floorEl.appendChild(b)});
+setFloor(-1);
+document.querySelector('#all').onclick=()=>setFloor(-1);
+document.querySelector('#roof').onchange=e=>roofGroup.visible=e.target.checked;
+document.querySelector('#cut').onchange=e=>{
+ const transparent=e.target.checked;
+ facade.visible=!transparent;
+ if(transparent){roofSurface.material.opacity=.58;roofSurface.material.transparent=true}
+ else{roofSurface.material.opacity=1;roofSurface.material.transparent=false}
+};
+document.querySelector('#stands').onchange=e=>standGroup.visible=e.target.checked;
+document.querySelector('#rooms').onchange=e=>roomGroups.forEach((g,i)=>g.visible=e.target.checked&&(selected===-1||i===selected));
+function reset(){camera.position.set(190,150,205);controls.target.set(-3,17,0);controls.update()}
+document.querySelector('#reset').onclick=reset;
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
+animate();
+</script>
+</body>
+</html>
